@@ -4,9 +4,13 @@
 #include <stdio.h>
 #include <errno.h>
 #include <unistd.h>
+#include "assert.h"
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <netinet/ip.h>
+
+#include "io.h"
+#include "query.h"
 
 
 // struct sockaddr_in {
@@ -18,6 +22,7 @@
 // struct in_addr {
 //     uint32_t s_addr;    // IPv4 in big endian
 // };
+
 
 static void die (const char *message) {     // Used to print errors message
     int err = errno;
@@ -44,22 +49,20 @@ int main() {
         die("connect()");
     }
 
-    char msg[] = "Hello, This is the Client side";
+    int32_t err = query(fd, "Hello!!!");
 
-    write(fd, msg, strlen(msg));
-
-    char rbuf[64] = {};
-    ssize_t n = read(fd, rbuf, sizeof(rbuf) - 1);
-
-    if (n < 0) {
-        die("read()");
+    if (err) {
+        goto L_DONE;
     }
 
-    printf("Server says: %s\n", rbuf);
+    err = query(fd, "How are you?");
 
-    close(fd);
+    if (err) {
+        goto L_DONE;
+    }
 
-
-    return 0;
+    L_DONE:
+        close(fd);
+        return 0;
     
 }

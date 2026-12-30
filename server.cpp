@@ -8,8 +8,16 @@
 #include <sys/socket.h>
 #include <netinet/ip.h>
 
+
+#include "message.h"
+#include "request.h"
+
+
 // ssize_t: Signed size (negative, 0, positive)
 // size_t: Unsigned size (0 and positive values)
+
+// printf: prints to the console
+// fprintf: prints to whichever stream you give it, like console or file
 
 
 // struct sockaddr_in {
@@ -22,30 +30,14 @@
 //     uint32_t s_addr;    // IPv4 in big endian
 // };
 
-static void message(const char *message) {    // Used to print errors/important msg
-    fprintf(stderr, "%s\n", message);
-}
 
-static void do_something(int connfd) {
-    char rbuf[64] = {};
-    ssize_t n = read(connfd, rbuf, sizeof(rbuf) - 1);
-
-    if (n < 0) {
-        message("read() error");
-        return;
-    }
-
-    printf("Client says: %s\n", rbuf);
-
-    char wbuf[] = "Hello, This is the Server side";
-    write(connfd, wbuf, strlen(wbuf));  // Send message to client
-}
 
 static void die (const char *message) {     // Used to print errors message
     int err = errno;
     fprintf(stderr, "[%d] %s\n", err, message);
     abort();    // Termination
 }
+
 
 
 int main() {
@@ -78,6 +70,7 @@ int main() {
     }
 
     while (true) {
+
         // Accept
 
         struct sockaddr_in client_addr = {};
@@ -89,7 +82,16 @@ int main() {
             continue;       // Error
         }
 
-        do_something(connfd);
+        // Handles requests from the client
+        while (true) {
+
+            int32_t err = one_request(connfd);      // Processes one request at a time
+
+            if (err) {
+                break;
+            }
+        }
+
         close(connfd);
     }
 
